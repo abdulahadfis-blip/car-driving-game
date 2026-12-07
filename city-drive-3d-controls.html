@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>City Drive 3D — On-foot Controls</title>
+<style>
+*{box-sizing:border-box}html,body,#app{margin:0;width:100%;height:100%;overflow:hidden}body{font-family:system-ui,sans-serif;background:#87ceeb;touch-action:none}canvas{display:block;touch-action:none}button{font:700 15px system-ui;color:#fff;background:#111b;border:1px solid #ffffff66;border-radius:12px;padding:10px 15px;touch-action:none;user-select:none}#hud{position:fixed;top:12px;left:12px;color:white;background:#0008;padding:8px 13px;border-radius:12px;font-weight:800;pointer-events:none}#door{position:fixed;top:12px;left:50%;transform:translateX(-50%)}#help{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);background:#0008;color:white;border-radius:10px;padding:6px 10px;font-size:12px;white-space:nowrap;pointer-events:none}#stick{position:fixed;left:22px;bottom:24px;width:140px;height:140px;border:3px solid #ffffff80;background:#0005;border-radius:50%;touch-action:none;display:none}#nub{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:#ffffffa8;border:2px solid white;pointer-events:none}#jump{display:none;position:fixed;right:24px;bottom:34px;width:86px;height:86px;border-radius:50%;padding:0}#start{position:fixed;inset:0;display:grid;place-items:center;background:#06101caa;z-index:5}#start button{font-size:22px;padding:16px 26px;background:#159447}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="hud">Car mode · 0 km/h</div><button id="door">🚪 Exit Car</button>
+<div id="stick"><div id="nub"></div></div><button id="jump">⤴ Jump</button><div id="help">WASD / arrows or joystick to walk · drag empty screen to orbit camera</div>
+<div id="start"><button id="startButton">▶ Start Driving</button></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+const app=document.getElementById('app'), hud=document.getElementById('hud'), door=document.getElementById('door'), stick=document.getElementById('stick'), nub=document.getElementById('nub'), jump=document.getElementById('jump'), start=document.getElementById('start');
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); app.appendChild(renderer.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x87ceeb); scene.fog=new THREE.Fog(0x87ceeb,180,750);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1200);
+scene.add(new THREE.HemisphereLight(0xcdeaff,0x405230,1.1)); const sun=new THREE.DirectionalLight(0xffffff,1.4); sun.position.set(80,130,50); scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),new THREE.MeshStandardMaterial({color:0x548044})); ground.rotation.x=-Math.PI/2; scene.add(ground);
+const roadMat=new THREE.MeshStandardMaterial({color:0x51565a}),lineMat=new THREE.MeshStandardMaterial({color:0xffdf42});
+for(let i=-3;i<=3;i++){let road=new THREE.Mesh(new THREE.PlaneGeometry(32,1600),roadMat);road.rotation.x=-Math.PI/2;road.position.set(i*120,.03,0);scene.add(road);let stripe=new THREE.Mesh(new THREE.PlaneGeometry(.5,1600),lineMat);stripe.rotation.x=-Math.PI/2;stripe.position.set(i*120,.06,0);scene.add(stripe);let cross=new THREE.Mesh(new THREE.PlaneGeometry(1600,32),roadMat);cross.rotation.x=-Math.PI/2;cross.position.set(0,.04,i*120);scene.add(cross)}
+for(let i=0;i<70;i++){let x=(Math.random()-.5)*1000,z=(Math.random()-.5)*1000;if(Math.abs(x%120)<28||Math.abs(z%120)<28)continue;let h=12+Math.random()*38,b=new THREE.Mesh(new THREE.BoxGeometry(18+Math.random()*18,h,18+Math.random()*18),new THREE.MeshStandardMaterial({color:[0x8493a3,0x687b8f,0x9a8b83,0x718c9c][i%4]}));b.position.set(x,h/2,z);scene.add(b)}
+const car=new THREE.Group(); const body=new THREE.Mesh(new THREE.BoxGeometry(2.5,.8,4.7),new THREE.MeshStandardMaterial({color:0xd92f40,metalness:.25,roughness:.4}));body.position.y=.9;car.add(body);const cab=new THREE.Mesh(new THREE.BoxGeometry(1.9,.8,2.1),new THREE.MeshStandardMaterial({color:0x243b59,metalness:.2,roughness:.3}));cab.position.set(0,1.65,-.25);car.add(cab);const wheelMat=new THREE.MeshStandardMaterial({color:0x17191b});for(const x of[-1.3,1.3])for(const z of[-1.5,1.5]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.3,16),wheelMat);w.rotation.z=Math.PI/2;w.position.set(x,.5,z);car.add(w)}scene.add(car);
+const person=new THREE.Group(),shirt=new THREE.Mesh(new THREE.BoxGeometry(.55,.8,.35),new THREE.MeshStandardMaterial({color:0x2870bd})),head=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),new THREE.MeshStandardMaterial({color:0xe2b58d}));shirt.position.y=1.05;head.position.y=1.7;person.add(shirt,head);person.visible=false;scene.add(person);
+let mode='car',started=false,carSpeed=0,carYaw=0,personYaw=0,personY=0,verticalSpeed=0,walking=0,camYaw=0,camPitch=.12,dragId=null,lastX=0,lastY=0;
+const keys=Object.create(null),joy={x:0,y:0}; let joyId=null,joyCenter={x:0,y:0};
+function setMode(next){mode=next;if(next==='foot'){person.position.set(car.position.x-2,0,car.position.z);personYaw=carYaw;person.visible=true;carSpeed=0;stick.style.display='block';jump.style.display='block';door.textContent='🚪 Enter Car';hud.textContent='On foot · use joystick or WASD'}else{person.visible=false;stick.style.display='none';jump.style.display='none';car.position.set(person.position.x+2,0,person.position.z);door.textContent='🚪 Exit Car';hud.textContent='Car mode · 0 km/h'} }
+door.addEventListener('click',()=>{if(mode==='car'&&started)setMode('foot');else if(mode==='foot')setMode('car')});
+document.getElementById('startButton').addEventListener('click',()=>{started=true;start.style.display='none';hud.textContent='Car mode · 0 km/h'});
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>{keys[e.code]=false});
+function joyMove(e){let dx=e.clientX-joyCenter.x,dy=e.clientY-joyCenter.y,d=Math.hypot(dx,dy),r=48;if(d>r){dx=dx/d*r;dy=dy/d*r}joy.x=dx/r;joy.y=dy/r;nub.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;const r=stick.getBoundingClientRect();joyCenter={x:r.left+r.width/2,y:r.top+r.height/2};try{stick.setPointerCapture(joyId)}catch{}joyMove(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});function endJoy(e){if(e.pointerId!==joyId)return;joyId=null;joy.x=joy.y=0;nub.style.transform='translate(0,0)'}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
+jump.addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='foot'&&person.position.y===0){verticalSpeed=6.2}});
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.target!==renderer.domElement||dragId!==null)return;dragId=e.pointerId;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(dragId)}catch{}e.preventDefault()});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==dragId)return;camYaw-=(e.clientX-lastX)*.008;camPitch=Math.max(-.25,Math.min(.4,camPitch-(e.clientY-lastY)*.005));lastX=e.clientX;lastY=e.clientY});function endDrag(e){if(e.pointerId===dragId)dragId=null}renderer.domElement.addEventListener('pointerup',endDrag);renderer.domElement.addEventListener('pointercancel',endDrag);renderer.domElement.addEventListener('dblclick',()=>{camYaw=0;camPitch=.12});
+let prev=performance.now();function animate(now){requestAnimationFrame(animate);let dt=Math.min(.05,(now-prev)/1000);prev=now;
+if(started&&mode==='car'){let throttle=(keys.KeyW||keys.ArrowUp)?1:0,brake=(keys.KeyS||keys.ArrowDown)?1:0,steer=((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);if(throttle)carSpeed=Math.min(24,carSpeed+13*dt);else if(brake)carSpeed=Math.max(-8,carSpeed-22*dt);else carSpeed*=Math.max(0,1-1.6*dt);carYaw-=steer*1.5*Math.max(.25,Math.abs(carSpeed)/10)*dt;car.position.x+=Math.sin(carYaw)*carSpeed*dt;car.position.z+=Math.cos(carYaw)*carSpeed*dt;car.rotation.y=carYaw;hud.textContent='Car mode · '+Math.round(Math.abs(carSpeed)*3.6)+' km/h'}
+if(mode==='foot'){let mx=joy.x+((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0),mz=-joy.y+((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0);const length=Math.hypot(mx,mz);if(length>1){mx/=length;mz/=length}if(length>.05){const forward=personYaw+camYaw;person.position.x+=(Math.sin(forward)*mz+Math.cos(forward)*mx)*5.5*dt;person.position.z+=(Math.cos(forward)*mz-Math.sin(forward)*mx)*5.5*dt;personYaw=Math.atan2(mx,mz)+forward;walking+=dt*9}else walking=0;verticalSpeed-=18*dt;personY=Math.max(0,personY+verticalSpeed*dt);if(personY===0)verticalSpeed=0;person.position.y=personY;person.rotation.y=personYaw;}
+const target=mode==='car'?car.position:person.position,yaw=(mode==='car'?carYaw:personYaw)+camYaw,dist=mode==='car'?12:6.5,height=mode==='car'?5.2:3.3;const desired=new THREE.Vector3(target.x-Math.sin(yaw)*dist,height+camPitch*2.5,target.z-Math.cos(yaw)*dist);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target.x,mode==='car'?1.1:1.15,target.z);renderer.render(scene,camera)}requestAnimationFrame(animate);
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script>
+</body>
+</html>
