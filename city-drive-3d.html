@@ -9,15 +9,16 @@
   #app { position:fixed; inset:0; }
   canvas { display:block; }
   #hud { position:fixed; top:12px; left:12px; color:#fff; background:rgba(0,0,0,0.5); padding:8px 14px; border-radius:12px; font-weight:800; font-size:20px; pointer-events:none; z-index:6; text-shadow:0 1px 2px rgba(0,0,0,0.4); }
-  #gear { position:fixed; top:12px; right:64px; color:#fff; background:rgba(0,0,0,0.5); padding:8px 14px; border-radius:12px; font-weight:800; font-size:18px; pointer-events:none; z-index:6; }
-  #liveToggle { position:fixed; top:12px; right:12px; width:40px; height:40px; border-radius:10px; background:rgba(0,0,0,0.5); color:#fff; border:none; font-size:18px; z-index:7; cursor:pointer; }
+  #gear { position:fixed; top:12px; right:12px; color:#fff; background:rgba(0,0,0,0.5); padding:8px 14px; border-radius:12px; font-weight:800; font-size:18px; pointer-events:none; z-index:6; }
+  #garageBtn { position:fixed; top:12px; left:50%; transform:translateX(-50%); height:40px; border-radius:10px; background:rgba(0,0,0,0.55); color:#fff; border:none; font-size:14px; font-weight:800; padding:0 16px; z-index:8; cursor:pointer; white-space:nowrap; }
+  #garageBtn:active { background:rgba(255,213,74,0.8); color:#1a1a1a; }
   #title { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; background:radial-gradient(circle at 50% 40%, rgba(20,30,60,0.62), rgba(0,0,0,0.8)); text-align:center; z-index:10; overflow:auto; padding:20px 0; }
   #title h1 { font-size: 44px; margin:0 0 4px; letter-spacing:0.5px; }
   #title h1 span { color:#ffd54a; }
   #title p.sub { font-size:16px; margin:4px 0 14px; opacity:0.9; }
   .opt { margin:8px 0; }
   .opt .lbl { font-size:14px; font-weight:700; color:#ffd54a; margin-bottom:6px; text-transform:uppercase; letter-spacing:1px; }
-  .toggle { display:flex; gap:8px; }
+  .toggle { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
   .seg { background:rgba(255,255,255,0.12); color:#fff; border:2px solid rgba(255,255,255,0.3); border-radius:12px; padding:10px 16px; font-size:15px; font-weight:700; cursor:pointer; }
   .seg.active { background:#ffd54a; color:#1a1a1a; border-color:#ffd54a; }
   .swatches { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; max-width:380px; }
@@ -50,14 +51,14 @@
 <div id="app"></div>
 <div id="hud">0 km/h</div>
 <div id="gear">D</div>
-<button id="liveToggle" title="Switch controls">🎮</button>
+<button id="garageBtn" title="Open garage">🔧 Garage</button>
 
 <div id="title">
   <h1>🔧 <span>Garage</span></h1>
   <p class="sub">Tune your car, then hit the road.</p>
 
   <div class="opt">
-    <div class="lbl">Controls</div>
+    <div class="lbl">Steering</div>
     <div class="toggle">
       <button id="modeArrows" class="seg active">⬅️ Arrow buttons</button>
       <button id="modeWheel" class="seg">🎡 Steering wheel</button>
@@ -67,6 +68,16 @@
   <div class="opt">
     <div class="lbl">Car color</div>
     <div class="swatches" id="swatches"></div>
+  </div>
+
+  <div class="opt">
+    <div class="lbl">Engine upgrade</div>
+    <div class="toggle" id="engineToggle">
+      <button class="seg active" data-engine="0">🔧 Stock</button>
+      <button class="seg" data-engine="1">⚡ Sport</button>
+      <button class="seg" data-engine="2">🚀 Turbo</button>
+    </div>
+    <p class="keys" id="engineDesc" style="margin-top:6px">Top speed 58 · accel 20</p>
   </div>
 
   <button id="startBtn">▶ Start Driving</button>
@@ -108,10 +119,11 @@ const startBtn = document.getElementById('startBtn');
 const arrowsEl = document.getElementById('arrows');
 const wheelEl = document.getElementById('wheel');
 const wheelHint = document.getElementById('wheelHint');
-const liveToggle = document.getElementById('liveToggle');
+const garageBtn = document.getElementById('garageBtn');
 const modeArrowsBtn = document.getElementById('modeArrows');
 const modeWheelBtn = document.getElementById('modeWheel');
 const swatchesEl = document.getElementById('swatches');
+const engineDesc = document.getElementById('engineDesc');
 
 // ---------------- Renderer / Scene / Camera ----------------
 const renderer = new THREE.WebGLRenderer({ antialias:true });
@@ -304,8 +316,8 @@ for (let i=0; i<8; i++){
   traffic.push({ mesh:c, axis:axis, dir:dir, spd:spd, roll:0 });
 }
 
-// ---------------- Garage: control mode + color ----------------
-let controlMode = 'arrows'; // 'arrows' | 'wheel'
+// ---------------- Garage: steering, color, engine ----------------
+let controlMode = 'arrows';
 const CAR_COLORS = ['#d62b3a','#2a6dd6','#f2c14e','#1f9d4d','#111316','#e8eaef','#e0654f','#6b3fa0'];
 let chosenColor = CAR_COLORS[0];
 
@@ -328,23 +340,48 @@ function setControlMode(m){
   if (m === 'wheel'){
     modeArrowsBtn.classList.remove('active'); modeWheelBtn.classList.add('active');
     arrowsEl.classList.add('hide'); wheelEl.classList.add('show'); wheelHint.classList.add('show');
-    liveToggle.textContent = '⬅️';
-    liveToggle.title = 'Switch to arrow buttons';
   } else {
     modeWheelBtn.classList.remove('active'); modeArrowsBtn.classList.add('active');
     wheelEl.classList.remove('show'); wheelHint.classList.remove('show'); arrowsEl.classList.remove('hide');
-    liveToggle.textContent = '🎡';
-    liveToggle.title = 'Switch to steering wheel';
   }
 }
 modeArrowsBtn.addEventListener('click', function(){ setControlMode('arrows'); });
 modeWheelBtn.addEventListener('click', function(){ setControlMode('wheel'); });
-liveToggle.addEventListener('click', function(){ setControlMode(controlMode==='wheel' ? 'arrows' : 'wheel'); });
+
+// Engine upgrades
+const ENGINES = [
+  { top:58, accel:20, label:'Stock' },
+  { top:74, accel:27, label:'Sport' },
+  { top:92, accel:35, label:'Turbo' }
+];
+let maxSpeed = ENGINES[0].top, accel = ENGINES[0].accel, chosenEngine = 0;
+function selectEngine(i){
+  chosenEngine = i;
+  maxSpeed = ENGINES[i].top;
+  accel = ENGINES[i].accel;
+  engineDesc.textContent = 'Top speed ' + ENGINES[i].top + ' · accel ' + ENGINES[i].accel;
+}
+document.querySelectorAll('#engineToggle .seg').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    document.querySelectorAll('#engineToggle .seg').forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    selectEngine(+btn.dataset.engine);
+  });
+});
+
+// Garage button (in-game) -> pause and reopen garage
+garageBtn.addEventListener('click', function(){
+  if (!started) return;
+  started = false;
+  speed = 0;
+  titleEl.style.display = 'flex';
+  startBtn.textContent = '▶ Resume Driving';
+});
 
 // ---------------- Input ----------------
 const input = { gas:false, brake:false, hand:false };
 const keyMap = { KeyW:'gas', ArrowUp:'gas', KeyS:'brake', ArrowDown:'brake', Space:'hand' };
-let keySteer = 0; // +1 right, -1 left, 0
+let keySteer = 0;
 window.addEventListener('keydown', function(e){
   if (e.code==='KeyD' || e.code==='ArrowRight'){ keySteer = 1; e.preventDefault(); return; }
   if (e.code==='KeyA' || e.code==='ArrowLeft'){ keySteer = -1; e.preventDefault(); return; }
@@ -365,7 +402,6 @@ function bindBtn(id, prop){
   el.addEventListener('pointerleave', off);
 }
 bindBtn('btnGas','gas'); bindBtn('btnBrake','brake');
-// arrow steer buttons
 let btnSteer = 0;
 (function(){
   const bl = document.getElementById('btnLeft'), br = document.getElementById('btnRight');
@@ -377,11 +413,8 @@ let btnSteer = 0;
   bl.addEventListener('pointerleave', up); br.addEventListener('pointerleave', up);
 })();
 
-// ---------------- Steering wheel control ----------------
-let wheelAngle = 0;       // current rotation (degrees)
-let wheelActive = false;
-let wheelStartPointer = 0;
-let wheelStartAngle = 0;
+// ---------------- Steering wheel ----------------
+let wheelAngle = 0, wheelActive = false, wheelStartPointer = 0, wheelStartAngle = 0;
 function pointerAngleDeg(e){
   const r = wheelEl.getBoundingClientRect();
   const cx = r.left + r.width/2, cy = r.top + r.height/2;
@@ -401,13 +434,13 @@ wheelEl.addEventListener('pointermove', function(e){
   wheelAngle = Math.max(-150, Math.min(150, wheelStartAngle + delta));
   wheelEl.style.transform = 'rotate(' + wheelAngle.toFixed(1) + 'deg)';
 });
-function endWheel(e){ wheelActive = false; }
+function endWheel(){ wheelActive = false; }
 wheelEl.addEventListener('pointerup', endWheel);
 wheelEl.addEventListener('pointercancel', endWheel);
 wheelEl.addEventListener('pointerleave', endWheel);
 
 // ---------------- Physics ----------------
-const MAX_SPEED = 58, REVERSE_MAX = -16, ACCEL = 20, BRAKE = 42, ENGINE_BRAKE = 9, TURN_RATE = 1.7;
+const REVERSE_MAX = -16, BRAKE = 42, ENGINE_BRAKE = 9, TURN_RATE = 1.7;
 let speed = 0, heading = 0;
 let pos = new THREE.Vector3(0, 0, 0);
 car.position.copy(pos); car.rotation.y = heading;
@@ -426,8 +459,7 @@ function collides(x, z){
 // ---------------- Loop ----------------
 let prev = performance.now();
 let started = false;
-let rollAccum = 0, steerVis = 0;
-let steerValue = 0;   // smoothed, +1 right, -1 left
+let rollAccum = 0, steerVis = 0, steerValue = 0;
 let fpsCount = 0, fpsTime = 0, fpsEl = document.getElementById('fps');
 
 function frame(now){
@@ -435,7 +467,6 @@ function frame(now){
   let dt = (now - prev) / 1000; prev = now;
   if (dt > 0.05) dt = 0.05;
 
-  // recenter wheel when not dragging
   if (controlMode === 'wheel' && !wheelActive && wheelAngle !== 0){
     wheelAngle *= (1 - Math.min(1, 9*dt));
     if (Math.abs(wheelAngle) < 0.4) wheelAngle = 0;
@@ -443,28 +474,24 @@ function frame(now){
   }
 
   if (started){
-    // throttle / brake
-    if (input.gas) speed += ACCEL * dt;
+    if (input.gas) speed += accel * dt;
     else if (input.brake){
       if (speed > 0.2) speed -= BRAKE * dt;
-      else speed -= ACCEL * 0.55 * dt;
+      else speed -= accel * 0.55 * dt;
     } else {
       if (speed > 0) speed = Math.max(0, speed - ENGINE_BRAKE * dt);
       else if (speed < 0) speed = Math.min(0, speed + ENGINE_BRAKE * dt);
     }
     if (input.hand) speed *= (1 - Math.min(1, 4*dt));
-    speed = Math.max(REVERSE_MAX, Math.min(MAX_SPEED, speed));
+    speed = Math.max(REVERSE_MAX, Math.min(maxSpeed, speed));
 
-    // steering target: combine keyboard + arrow buttons + wheel
     const wheelSteer = (controlMode === 'wheel') ? Math.max(-1, Math.min(1, wheelAngle / 120)) : 0;
     let steerTarget = keySteer + btnSteer + wheelSteer;
     steerTarget = steerTarget < -1 ? -1 : (steerTarget > 1 ? 1 : steerTarget);
-    // smooth
     steerValue += (steerTarget - steerValue) * Math.min(1, 12*dt);
 
     const speedFactor = Math.min(1, Math.abs(speed) / 14);
     const dir = speed >= 0 ? 1 : -1;
-    // steerValue +1 = right. Turning right = heading decreases (forward rotates toward -X = screen-right).
     heading -= steerValue * TURN_RATE * speedFactor * dir * dt;
     updateForward();
 
@@ -483,7 +510,6 @@ function frame(now){
     car.rotation.y = heading;
 
     rollAccum += (speed * dt) / 0.5;
-    // front wheels point in steer direction: steerValue +1 (right) -> wheel rotation.y negative (points to screen-right)
     const targetSteerVis = -steerValue * 0.5 * speedFactor;
     steerVis += (targetSteerVis - steerVis) * Math.min(1, 12*dt);
     for (let i=0;i<wheels.length;i++){
@@ -492,12 +518,10 @@ function frame(now){
       if (w.userData.front) w.rotation.y = steerVis;
     }
 
-    const kmh = Math.round(Math.abs(speed) * 3.6);
-    hud.textContent = kmh + ' km/h';
+    hud.textContent = Math.round(Math.abs(speed) * 3.6) + ' km/h';
     gearEl.textContent = speed < -0.2 ? 'R' : (Math.abs(speed) < 0.2 ? 'N' : 'D');
   }
 
-  // traffic
   for (let i=0;i<traffic.length;i++){
     const t = traffic[i];
     const p = t.mesh.position;
@@ -518,16 +542,10 @@ function frame(now){
     }
   }
 
-  // chase camera
-  const desired = new THREE.Vector3(
-    pos.x - forwardVec.x * 12,
-    6,
-    pos.z - forwardVec.z * 12
-  );
+  const desired = new THREE.Vector3(pos.x - forwardVec.x * 12, 6, pos.z - forwardVec.z * 12);
   const smooth = 1 - Math.pow(0.0015, dt);
   camera.position.lerp(desired, smooth);
-  const look = new THREE.Vector3(pos.x + forwardVec.x*7, 1.4, pos.z + forwardVec.z*7);
-  camera.lookAt(look);
+  camera.lookAt(new THREE.Vector3(pos.x + forwardVec.x*7, 1.4, pos.z + forwardVec.z*7));
 
   renderer.render(scene, camera);
 
@@ -536,12 +554,13 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-// ---------------- Start / resize ----------------
+// ---------------- Start / resume / resize ----------------
 startBtn.addEventListener('click', function(){
   bodyMat.color.set(chosenColor);
   titleEl.style.display = 'none';
   started = true;
   prev = performance.now();
+  startBtn.textContent = '▶ Resume Driving';
 });
 window.addEventListener('resize', function(){
   camera.aspect = window.innerWidth/window.innerHeight;
