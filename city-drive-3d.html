@@ -12,6 +12,8 @@
   #gear { position:fixed; top:12px; right:12px; color:#fff; background:rgba(0,0,0,0.5); padding:8px 14px; border-radius:12px; font-weight:800; font-size:18px; pointer-events:none; z-index:6; }
   #garageBtn { position:fixed; top:12px; left:50%; transform:translateX(-50%); height:40px; border-radius:10px; background:rgba(0,0,0,0.55); color:#fff; border:none; font-size:14px; font-weight:800; padding:0 16px; z-index:8; cursor:pointer; white-space:nowrap; }
   #garageBtn:active { background:rgba(255,213,74,0.8); color:#1a1a1a; }
+  #doorBtn { position:fixed; top:60px; left:50%; transform:translateX(-50%); height:40px; border-radius:10px; background:rgba(0,0,0,0.55); color:#fff; border:none; font-size:14px; font-weight:800; padding:0 16px; z-index:8; cursor:pointer; white-space:nowrap; display:none; }
+  #doorBtn:active { background:rgba(255,213,74,0.8); color:#1a1a1a; }
   #title { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; background:radial-gradient(circle at 50% 40%, rgba(20,30,60,0.62), rgba(0,0,0,0.8)); text-align:center; z-index:10; overflow:auto; padding:20px 0; }
   #title h1 { font-size: 44px; margin:0 0 4px; letter-spacing:0.5px; }
   #title h1 span { color:#ffd54a; }
@@ -43,6 +45,19 @@
   #wheel .mark { position:absolute; left:47%; top:4%; width:6%; height:16%; background:#ffd54a; border-radius:3px; }
   #wheelHint { position:fixed; bottom:178px; left:0; width:188px; text-align:center; color:#fff; font-size:11px; opacity:0.8; z-index:7; pointer-events:none; display:none; }
   #wheelHint.show { display:block; }
+  #footHud { position:fixed; top:12px; left:12px; color:#fff; background:rgba(0,0,0,0.5); padding:8px 14px; border-radius:12px; font-weight:800; font-size:15px; z-index:6; display:none; }
+  #joystick { position:fixed; bottom:30px; left:24px; width:140px; height:140px; border-radius:50%; background:rgba(0,0,0,0.3); border:3px solid rgba(255,255,255,0.35); z-index:7; touch-action:none; display:none; user-select:none; -webkit-user-select:none; }
+  #joystick.show { display:block; }
+  #joystick .nub { position:absolute; left:50%; top:50%; width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%; background:rgba(255,255,255,0.6); border:2px solid rgba(255,255,255,0.85); box-shadow:0 2px 8px rgba(0,0,0,0.4); }
+  #btnJump { position:fixed; bottom:30px; right:24px; width:84px; height:84px; border-radius:50%; background:rgba(255,255,255,0.22); border:2px solid rgba(255,255,255,0.65); color:#fff; font-size:18px; font-weight:800; z-index:7; display:none; user-select:none; -webkit-user-select:none; touch-action:none; }
+  #btnJump.show { display:block; }
+  #btnJump:active { background:rgba(255,255,255,0.55); }
+  #interact { position:fixed; bottom:150px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.7); color:#fff; border:2px solid #ffd54a; border-radius:12px; padding:12px 22px; font-size:15px; font-weight:800; z-index:8; display:none; cursor:pointer; white-space:nowrap; }
+  #interact.show { display:block; }
+  #interact:active { background:rgba(255,213,74,0.85); color:#1a1a1a; }
+  #standBtn { position:fixed; bottom:150px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.7); color:#fff; border:2px solid #ffd54a; border-radius:12px; padding:12px 22px; font-size:15px; font-weight:800; z-index:8; display:none; cursor:pointer; white-space:nowrap; }
+  #standBtn.show { display:block; }
+  #standBtn:active { background:rgba(255,213,74,0.85); color:#1a1a1a; }
   #hint { position:fixed; bottom:8px; left:50%; transform:translateX(-50%); color:#fff; background:rgba(0,0,0,0.4); padding:5px 12px; border-radius:10px; font-size:12px; z-index:5; pointer-events:none; }
   #fps { position:fixed; bottom:8px; right:10px; font-size:11px; z-index:5; pointer-events:none; color:#bcd; }
 </style>
@@ -52,6 +67,8 @@
 <div id="hud">0 km/h</div>
 <div id="gear">D</div>
 <button id="garageBtn" title="Open garage">🔧 Garage</button>
+<button id="doorBtn" title="Exit / enter car">🚪 Exit Car</button>
+<div id="footHud">🚶 On foot · tap prompt or press E</div>
 
 <div id="title">
   <h1>🔧 <span>Garage</span></h1>
@@ -83,13 +100,14 @@
   <button id="startBtn">▶ Start Driving</button>
   <p class="keys">Keyboard: <b>W/↑</b> gas · <b>S/↓</b> brake · <b>A D / ← →</b> steer · <b>Space</b> handbrake</p>
   <p class="keys">📱 Phone: arrow buttons OR drag the steering wheel.</p>
+  <p class="keys">🚶 <b>Door button</b> to get out — walk into the 🟡 houses, sit on couches, lie on beds, watch TV!</p>
 </div>
 
 <div class="pad left" id="arrows">
   <div class="btn" id="btnLeft">◀</div>
   <div class="btn" id="btnRight">▶</div>
 </div>
-<div class="pad right">
+<div class="pad right" id="padRight">
   <div class="btn" id="btnBrake">▼</div>
   <div class="btn" id="btnGas">▲</div>
 </div>
@@ -101,6 +119,11 @@
   <div class="hub"></div>
 </div>
 <div id="wheelHint">drag to steer</div>
+
+<div id="joystick"><div class="nub"></div></div>
+<button id="btnJump">⤴ JUMP</button>
+<button id="interact">▶ Sit</button>
+<button id="standBtn">⬆ Stand up</button>
 
 <div id="hint">Made for Ahad 🚀</div>
 <div id="fps"></div>
@@ -120,6 +143,14 @@ const arrowsEl = document.getElementById('arrows');
 const wheelEl = document.getElementById('wheel');
 const wheelHint = document.getElementById('wheelHint');
 const garageBtn = document.getElementById('garageBtn');
+const doorBtn = document.getElementById('doorBtn');
+const footHud = document.getElementById('footHud');
+const joystickEl = document.getElementById('joystick');
+const nubEl = joystickEl.querySelector('.nub');
+const btnJump = document.getElementById('btnJump');
+const interactEl = document.getElementById('interact');
+const standBtnEl = document.getElementById('standBtn');
+const padRight = document.getElementById('padRight');
 const modeArrowsBtn = document.getElementById('modeArrows');
 const modeWheelBtn = document.getElementById('modeWheel');
 const swatchesEl = document.getElementById('swatches');
@@ -189,8 +220,99 @@ for (const p of roadLines){
   lz.rotation.x = -Math.PI/2; lz.position.set(p, 0.05, 0); scene.add(lz);
 }
 
+// ---------------- Enterable houses + furniture builders ----------------
+const wallColliders = [];   // thin wall AABBs for the person
+const interactables = [];   // { type, pos, heading, label, ... }
+
+function makeCouch(){
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color:0x7a4a8a, roughness:0.9 });
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.5, 1.2), m); seat.position.y=0.78; seat.castShadow=true; g.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.9, 0.3), m); back.position.set(0,1.2,-0.5); back.castShadow=true; g.add(back);
+  const aL = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.8,1.2), m); aL.position.set(-1.6,1.1,0); g.add(aL);
+  const aR = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.8,1.2), m); aR.position.set(1.6,1.1,0); g.add(aR);
+  return g;
+}
+function makeBed(){
+  const g = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(2.2,0.5,3.2), new THREE.MeshStandardMaterial({color:0x5a3a1a,roughness:0.8})); frame.position.y=0.3; frame.castShadow=true; g.add(frame);
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(2.1,0.25,3.1), new THREE.MeshStandardMaterial({color:0xe8eaef,roughness:0.9})); mat.position.y=0.62; g.add(mat);
+  const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.0,0.2,0.5), new THREE.MeshStandardMaterial({color:0xffffff})); pillow.position.set(0,0.8,-1.2); g.add(pillow);
+  return g;
+}
+function makeTV(){
+  const g = new THREE.Group();
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(1.6,1.0,0.4), new THREE.MeshStandardMaterial({color:0x222731,roughness:0.6})); stand.position.y=0.5; g.add(stand);
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(1.7,1.0,0.12), new THREE.MeshStandardMaterial({color:0x0a0a12,emissive:0x1e3a8a,emissiveIntensity:0.5})); screen.position.y=1.6; g.add(screen);
+  g.userData.screen = screen;
+  return g;
+}
+function makeChair(){
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({color:0x8a5a2a,roughness:0.8});
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.14,0.7), m); seat.position.y=0.78; seat.castShadow=true; g.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.8,0.12), m); back.position.set(0,1.15,-0.3); g.add(back);
+  return g;
+}
+function makeTable(){
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({color:0x6b4a2a,roughness:0.7});
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.4,0.12,0.9), m); top.position.y=0.72; top.castShadow=true; g.add(top);
+  [[-0.6,-0.35],[0.6,-0.35],[-0.6,0.35],[0.6,0.35]].forEach(function(p){ const leg=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.7,0.1),m); leg.position.set(p[0],0.35,p[1]); g.add(leg); });
+  return g;
+}
+function makeLamp(){
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.4,0.1,12), new THREE.MeshStandardMaterial({color:0x222731})); g.add(base);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,1.4,8), new THREE.MeshStandardMaterial({color:0x44484f})); pole.position.y=0.75; g.add(pole);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.4,0.5,12), new THREE.MeshStandardMaterial({color:0xfff3c0,emissive:0xffd54a,emissiveIntensity:0.5})); shade.position.y=1.6; g.add(shade);
+  const light = new THREE.PointLight(0xffd166, 0, 12, 2); light.position.y=1.6; g.add(light);
+  g.userData.light = light; g.userData.shade = shade;
+  return g;
+}
+
+function buildHouse(cx, cz){
+  const HW=38, HD=38, HH=14, WT=1.2, DW=4;
+  const wallMat = new THREE.MeshStandardMaterial({ color:0xb9c2d0, roughness:0.9 });
+  function wall(w, d, x, z){
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, HH, d), wallMat);
+    m.position.set(x, HH/2, z); m.castShadow = true; m.receiveShadow = true; scene.add(m);
+    wallColliders.push({ minX:x-w/2, maxX:x+w/2, minZ:z-d/2, maxZ:z+d/2 });
+  }
+  wall(HW, WT, cx, cz-HD/2);                         // back wall
+  wall(WT, HD, cx-HW/2, cz);                         // left wall
+  wall(WT, HD, cx+HW/2, cz);                         // right wall
+  const segW = (HW-DW)/2;
+  wall(segW, WT, cx - HW/2 + segW/2, cz+HD/2);       // front-left of door
+  wall(segW, WT, cx + HW/2 - segW/2, cz+HD/2);       // front-right of door
+  // interior floor
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(HW-1, HD-1), new THREE.MeshStandardMaterial({color:0x9a7b4a,roughness:0.9}));
+  floor.rotation.x = -Math.PI/2; floor.position.set(cx, 0.07, cz); floor.receiveShadow = true; scene.add(floor);
+  // TV on back wall (screen faces +z, toward couch)
+  const tv = makeTV(); tv.position.set(cx, 0, cz - HD/2 + 0.8); scene.add(tv);
+  // couch near front, rotated PI so its back is on +z and seat opens -z (toward TV)
+  const couch = makeCouch(); couch.position.set(cx, 0, cz + HD/2 - 3); couch.rotation.y = Math.PI; scene.add(couch);
+  interactables.push({ type:'sit', pos:new THREE.Vector3(cx, 0, cz + HD/2 - 3), heading:Math.PI, label:'Sit on couch', tv:tv });
+  // bed in left-back corner (length along z)
+  const bed = makeBed(); bed.position.set(cx - HW/2 + 3.2, 0, cz - HD/2 + 3.6); scene.add(bed);
+  interactables.push({ type:'lay', pos:new THREE.Vector3(cx - HW/2 + 3.2, 0, cz - HD/2 + 3.6), heading:0, label:'Lie on bed' });
+  // table + chair on right side
+  const table = makeTable(); table.position.set(cx + HW/2 - 4.5, 0, cz + 1); scene.add(table);
+  const chair = makeChair(); chair.position.set(cx + HW/2 - 4.5, 0, cz + 2.6); chair.rotation.y = Math.PI; scene.add(chair);
+  interactables.push({ type:'chair', pos:new THREE.Vector3(cx + HW/2 - 4.5, 0, cz + 2.6), heading:Math.PI, label:'Sit at chair' });
+  // lamp right-back corner
+  const lamp = makeLamp(); lamp.position.set(cx + HW/2 - 1.5, 0, cz - HD/2 + 1.5); scene.add(lamp);
+  interactables.push({ type:'lamp', pos:new THREE.Vector3(cx + HW/2 - 1.5, 0, cz - HD/2 + 1.5), heading:0, label:'Toggle lamp', mesh:lamp, on:false });
+  // car collision footprint, flagged enterable so the PERSON skips it (uses walls instead)
+  buildings.push({ minX:cx-HW/2, maxX:cx+HW/2, minZ:cz-HD/2, maxZ:cz+HD/2, enterable:true });
+  // yellow roof marker so Ahad can find the house
+  const marker = new THREE.Mesh(new THREE.ConeGeometry(1.2, 2.4, 4), new THREE.MeshStandardMaterial({color:0xffd54a,emissive:0xffd54a,emissiveIntensity:0.6}));
+  marker.position.set(cx, HH + 2.0, cz + HD/2 + 3); marker.rotation.y = Math.PI/4; scene.add(marker);
+}
+
 // ---------------- Buildings ----------------
 const buildings = [];
+const houseCells = [ '1,1', '6,2', '2,6', '6,6' ];
 const baseColors = ['#3b4a63','#4a5d7a','#5a4a55','#444f5e','#3f5468','#52404a'];
 function makeBuildingTexture(){
   const c = document.createElement('canvas'); c.width = 64; c.height = 128;
@@ -214,6 +336,12 @@ for (let i=0; i<GRID; i++){
     const cz = -CITY_HALF + j*CELL + CELL/2;
     const sw = new THREE.Mesh(new THREE.BoxGeometry(BLOCK, 0.3, BLOCK), new THREE.MeshStandardMaterial({ color:0x8a8f96, roughness:1 }));
     sw.position.set(cx, 0.15, cz); sw.receiveShadow = true; scene.add(sw);
+
+    if (houseCells.indexOf(i+','+j) !== -1){
+      buildHouse(cx, cz);
+      continue;
+    }
+
     const w = (BLOCK-4) * (0.7 + Math.random()*0.3);
     const d = (BLOCK-4) * (0.7 + Math.random()*0.3);
     const h = 16 + Math.random()*70;
@@ -316,6 +444,192 @@ for (let i=0; i<8; i++){
   traffic.push({ mesh:c, axis:axis, dir:dir, spd:spd, roll:0 });
 }
 
+// ---------------- On foot: person avatar, joystick, interactions ----------------
+let playerMode = 'car'; // 'car' | 'foot'
+
+const person = new THREE.Group();
+const personInner = new THREE.Group();
+person.add(personInner);
+const skinMat = new THREE.MeshStandardMaterial({ color:0xe0a878, roughness:0.8 });
+const shirtMat = new THREE.MeshStandardMaterial({ color:0x2b5fae, roughness:0.7 });
+const pantsMat = new THREE.MeshStandardMaterial({ color:0x1f2a44, roughness:0.8 });
+const hairMat = new THREE.MeshStandardMaterial({ color:0x1a1208, roughness:0.9 });
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.3), shirtMat);
+torso.position.y = 1.15; torso.castShadow = true; personInner.add(torso);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), skinMat);
+head.position.y = 1.78; head.castShadow = true; personInner.add(head);
+const hair = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12, 0, Math.PI*2, 0, Math.PI*0.55), hairMat);
+hair.position.y = 1.82; personInner.add(hair);
+function makeLimb(mat, len, w){
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, w), mat);
+  m.position.y = -len/2; m.castShadow = true; g.add(m);
+  return g;
+}
+const armL = makeLimb(shirtMat, 0.55, 0.16); armL.position.set(-0.34, 1.45, 0); personInner.add(armL);
+const armR = makeLimb(shirtMat, 0.55, 0.16); armR.position.set(0.34, 1.45, 0); personInner.add(armR);
+const legL = makeLimb(pantsMat, 0.7, 0.2); legL.position.set(-0.14, 0.78, 0); personInner.add(legL);
+const legR = makeLimb(pantsMat, 0.7, 0.2); legR.position.set(0.14, 0.78, 0); personInner.add(legR);
+person.visible = false;
+scene.add(person);
+
+let personPos = new THREE.Vector3();
+let personHeading = 0;
+let personVy = 0;
+let personGrounded = true;
+let personWalkPhase = 0;
+let interactPose = null;     // 'sit' | 'lay' | 'chair' | null
+let interactTarget = null;
+let nearestInteract = null;
+const JOY = { x:0, y:0 };
+const footKeys = { forward:false, back:false, left:false, right:false };
+const WALK = 6.4;
+const JUMP_V = 6.2;
+const GRAV = 18;
+
+function collidesPerson(x, z){
+  const r = 0.45;
+  for (let i=0;i<buildings.length;i++){
+    const b = buildings[i];
+    if (b.enterable) continue;            // enterable: handled by thin walls
+    if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return true;
+  }
+  for (let i=0;i<wallColliders.length;i++){
+    const w = wallColliders[i];
+    if (x > w.minX - r && x < w.maxX + r && z > w.minZ - r && z < w.maxZ + r) return true;
+  }
+  // car body as an AABB (so you can't walk through your car, but can stand
+  // beside the door). car is ~2.3 wide x 4.4 long.
+  if (Math.abs(x - pos.x) < 1.6 && Math.abs(z - pos.z) < 2.7) return true;
+  return false;
+}
+
+// Joystick
+let joyActive = false, joyCx = 0, joyCy = 0; const JOY_R = 56;
+joystickEl.addEventListener('pointerdown', function(e){
+  joyActive = true;
+  try { joystickEl.setPointerCapture(e.pointerId); } catch(err){}
+  const r = joystickEl.getBoundingClientRect();
+  joyCx = r.left + r.width/2; joyCy = r.top + r.height/2;
+  updateJoy(e.clientX, e.clientY);
+});
+joystickEl.addEventListener('pointermove', function(e){ if (joyActive) updateJoy(e.clientX, e.clientY); });
+function endJoy(){ joyActive=false; JOY.x=0; JOY.y=0; nubEl.style.transform='translate(0,0)'; }
+joystickEl.addEventListener('pointerup', endJoy);
+joystickEl.addEventListener('pointercancel', endJoy);
+joystickEl.addEventListener('pointerleave', endJoy);
+function updateJoy(px, py){
+  let dx = px - joyCx, dy = py - joyCy;
+  const d = Math.hypot(dx, dy);
+  if (d > JOY_R){ dx = dx/d*JOY_R; dy = dy/d*JOY_R; }
+  nubEl.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+  JOY.x = dx / JOY_R;
+  JOY.y = dy / JOY_R;   // screen y is down; up = negative = forward
+}
+
+// Jump button
+btnJump.addEventListener('pointerdown', function(e){ e.preventDefault(); if (personGrounded && !interactPose){ personVy = JUMP_V; personGrounded = false; } });
+
+// Interaction
+function updateInteraction(){
+  if (interactPose){ standBtnEl.classList.add('show'); interactEl.classList.remove('show'); return; }
+  standBtnEl.classList.remove('show');
+  let best = null, bestD = 3.2;
+  for (let i=0;i<interactables.length;i++){
+    const it = interactables[i];
+    const dx = personPos.x - it.pos.x, dz = personPos.z - it.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d < bestD){ bestD = d; best = it; }
+  }
+  nearestInteract = best;
+  if (best){ interactEl.textContent = '▶ ' + best.label; interactEl.classList.add('show'); }
+  else interactEl.classList.remove('show');
+}
+function doInteract(){
+  if (interactPose){ standUp(); return; }
+  if (!nearestInteract) return;
+  const it = nearestInteract;
+  if (it.type === 'lamp'){
+    it.on = !it.on;
+    it.mesh.userData.light.intensity = it.on ? 1.4 : 0;
+    it.mesh.userData.shade.material.emissiveIntensity = it.on ? 1.1 : 0.5;
+    return;                         // toggle, no pose
+  }
+  interactPose = it.type;
+  interactTarget = it;
+  personPos.x = it.pos.x; personPos.z = it.pos.z; personVy = 0; personGrounded = true;
+  personHeading = it.heading;
+  if (it.type === 'lay') personPos.y = 0.7; else personPos.y = 0;
+  if (it.type === 'sit' && it.tv) it.tv.userData.screen.material.emissiveIntensity = 1.5;
+}
+function standUp(){
+  if (!interactTarget){ interactPose = null; return; }
+  const it = interactTarget;
+  if (it.type === 'sit' && it.tv) it.tv.userData.screen.material.emissiveIntensity = 0.5;
+  // step away toward the door (+z) so we don't instantly re-trigger
+  personPos.y = 0;
+  const stepX = it.pos.x;
+  const stepZ = it.pos.z + 2.2;
+  if (!collidesPerson(stepX, stepZ)){ personPos.x = stepX; personPos.z = stepZ; }
+  else { personPos.x = it.pos.x; personPos.z = it.pos.z; }
+  interactPose = null; interactTarget = null;
+  personInner.rotation.x = 0;
+}
+interactEl.addEventListener('click', doInteract);
+standBtnEl.addEventListener('click', standUp);
+
+// Mode switching
+function setPlayerMode(m){
+  playerMode = m;
+  if (m === 'foot'){
+    person.visible = true;
+    // spawn at the car's left door (just outside the body)
+    const lx = -Math.cos(heading), lz = Math.sin(heading); // left side vector
+    personPos.set(pos.x + lx*2.0, 0, pos.z + lz*2.0);
+    personHeading = heading;
+    person.position.copy(personPos); person.rotation.y = personHeading;
+    personInner.rotation.x = 0;
+    personVy = 0; personGrounded = true; interactPose = null; interactTarget = null;
+    nearestInteract = null;
+    // UI
+    titleEl.style.display = 'none';
+    arrowsEl.classList.add('hide'); wheelEl.classList.remove('show'); wheelHint.classList.remove('show');
+    padRight.style.display = 'none';
+    garageBtn.style.display = 'none';
+    doorBtn.style.display = 'block'; doorBtn.textContent = '🚪 Enter Car';
+    footHud.style.display = 'block';
+    joystickEl.classList.add('show'); btnJump.classList.add('show');
+    hud.style.display = 'none'; gearEl.style.display = 'none';
+    speed = 0; started = false;
+  } else {
+    person.visible = false;
+    arrowsEl.classList.remove('hide');
+    if (controlMode === 'wheel'){ wheelEl.classList.add('show'); wheelHint.classList.add('show'); }
+    padRight.style.display = 'flex';
+    garageBtn.style.display = 'block';
+    doorBtn.style.display = 'block'; doorBtn.textContent = '🚪 Exit Car';
+    footHud.style.display = 'none';
+    joystickEl.classList.remove('show'); btnJump.classList.remove('show');
+    interactEl.classList.remove('show'); standBtnEl.classList.remove('show');
+    hud.style.display = 'block'; gearEl.style.display = 'block';
+    started = true; prev = performance.now();
+  }
+}
+doorBtn.addEventListener('click', function(){
+  if (playerMode === 'car'){
+    if (!started) return;
+    setPlayerMode('foot');
+  } else {
+    const dx = personPos.x - pos.x, dz = personPos.z - pos.z;
+    if (Math.hypot(dx, dz) > 4.5){
+      doorBtn.textContent = '🚪 Walk to the car!';
+      setTimeout(function(){ doorBtn.textContent = '🚪 Enter Car'; }, 900);
+      return;
+    }
+    setPlayerMode('car');
+  }
+});
+
 // ---------------- Garage: steering, color, engine ----------------
 let controlMode = 'arrows';
 const CAR_COLORS = ['#d62b3a','#2a6dd6','#f2c14e','#1f9d4d','#111316','#e8eaef','#e0654f','#6b3fa0'];
@@ -339,10 +653,11 @@ function setControlMode(m){
   controlMode = m;
   if (m === 'wheel'){
     modeArrowsBtn.classList.remove('active'); modeWheelBtn.classList.add('active');
-    arrowsEl.classList.add('hide'); wheelEl.classList.add('show'); wheelHint.classList.add('show');
+    if (playerMode === 'car'){ arrowsEl.classList.add('hide'); wheelEl.classList.add('show'); wheelHint.classList.add('show'); }
   } else {
     modeWheelBtn.classList.remove('active'); modeArrowsBtn.classList.add('active');
-    wheelEl.classList.remove('show'); wheelHint.classList.remove('show'); arrowsEl.classList.remove('hide');
+    wheelEl.classList.remove('show'); wheelHint.classList.remove('show');
+    if (playerMode === 'car') arrowsEl.classList.remove('hide');
   }
 }
 modeArrowsBtn.addEventListener('click', function(){ setControlMode('arrows'); });
@@ -371,6 +686,7 @@ document.querySelectorAll('#engineToggle .seg').forEach(function(btn){
 
 // Garage button (in-game) -> pause and reopen garage
 garageBtn.addEventListener('click', function(){
+  if (playerMode !== 'car') return;
   if (!started) return;
   started = false;
   speed = 0;
@@ -383,11 +699,27 @@ const input = { gas:false, brake:false, hand:false };
 const keyMap = { KeyW:'gas', ArrowUp:'gas', KeyS:'brake', ArrowDown:'brake', Space:'hand' };
 let keySteer = 0;
 window.addEventListener('keydown', function(e){
+  if (playerMode === 'foot'){
+    if (e.code==='KeyW' || e.code==='ArrowUp'){ footKeys.forward = true; e.preventDefault(); return; }
+    if (e.code==='KeyS' || e.code==='ArrowDown'){ footKeys.back = true; e.preventDefault(); return; }
+    if (e.code==='KeyA' || e.code==='ArrowLeft'){ footKeys.left = true; e.preventDefault(); return; }
+    if (e.code==='KeyD' || e.code==='ArrowRight'){ footKeys.right = true; e.preventDefault(); return; }
+    if (e.code==='Space'){ if (personGrounded && !interactPose){ personVy = JUMP_V; personGrounded = false; } e.preventDefault(); return; }
+    if (e.code==='KeyE'){ doInteract(); e.preventDefault(); return; }
+    return;
+  }
   if (e.code==='KeyD' || e.code==='ArrowRight'){ keySteer = 1; e.preventDefault(); return; }
   if (e.code==='KeyA' || e.code==='ArrowLeft'){ keySteer = -1; e.preventDefault(); return; }
   const m = keyMap[e.code]; if (m){ input[m]=true; e.preventDefault(); }
 });
 window.addEventListener('keyup', function(e){
+  if (playerMode === 'foot'){
+    if (e.code==='KeyW' || e.code==='ArrowUp') footKeys.forward = false;
+    if (e.code==='KeyS' || e.code==='ArrowDown') footKeys.back = false;
+    if (e.code==='KeyA' || e.code==='ArrowLeft') footKeys.left = false;
+    if (e.code==='KeyD' || e.code==='ArrowRight') footKeys.right = false;
+    return;
+  }
   if ((e.code==='KeyD' || e.code==='ArrowRight') && keySteer===1) keySteer = 0;
   else if ((e.code==='KeyA' || e.code==='ArrowLeft') && keySteer===-1) keySteer = 0;
   const m = keyMap[e.code]; if (m){ input[m]=false; e.preventDefault(); }
@@ -472,13 +804,13 @@ function frame(now){
   let dt = (now - prev) / 1000; prev = now;
   if (dt > 0.05) dt = 0.05;
 
-  if (controlMode === 'wheel' && !wheelActive && wheelAngle !== 0){
+  if (controlMode === 'wheel' && playerMode === 'car' && !wheelActive && wheelAngle !== 0){
     wheelAngle *= (1 - Math.min(1, 9*dt));
     if (Math.abs(wheelAngle) < 0.4) wheelAngle = 0;
     wheelEl.style.transform = 'rotate(' + wheelAngle.toFixed(1) + 'deg)';
   }
 
-  if (started){
+  if (playerMode === 'car' && started){
     if (input.gas) speed += accel * dt;
     else if (input.brake){
       if (speed > 0.2) speed -= BRAKE * dt;
@@ -497,7 +829,6 @@ function frame(now){
 
     // Floor of 0.30 so the car can always steer a little even when nearly
     // stopped — fixes "I turn the wheel fully but the car stops turning".
-    // Above 14 m/s you get full (1.0) steering authority as before.
     const speedFactor = Math.min(1, Math.max(0.30, Math.abs(speed) / 14));
     const dir = speed >= 0 ? 1 : -1;
     heading -= steerValue * TURN_RATE * speedFactor * dir * dt;
@@ -530,6 +861,71 @@ function frame(now){
     gearEl.textContent = speed < -0.2 ? 'R' : (Math.abs(speed) < 0.2 ? 'N' : 'D');
   }
 
+  if (playerMode === 'foot'){
+    // input vector (camera-relative). up on stick = forward.
+    let mx = 0, mz = 0;
+    if (!interactPose){
+      mx += JOY.x; mz += -JOY.y;
+      if (footKeys.forward) mz += 1;
+      if (footKeys.back) mz -= 1;
+      if (footKeys.left) mx -= 1;
+      if (footKeys.right) mx += 1;
+    }
+    // gravity + jump (suspended while posing on furniture so you stay put)
+    if (!interactPose){
+      personVy -= GRAV * dt;
+      personPos.y += personVy * dt;
+      if (personPos.y <= 0){ personPos.y = 0; personVy = 0; personGrounded = true; }
+    }
+
+    if ((mx || mz) && !interactPose){
+      const camF = new THREE.Vector3(personPos.x - camera.position.x, 0, personPos.z - camera.position.z);
+      if (camF.lengthSq() < 0.01) camF.set(0, 0, 1);
+      camF.normalize();
+      const camR = new THREE.Vector3(camF.z, 0, -camF.x);
+      let wx = camF.x*mz + camR.x*mx;
+      let wz = camF.z*mz + camR.z*mx;
+      const len = Math.hypot(wx, wz);
+      if (len > 1){ wx/=len; wz/=len; }
+      const sx = wx * WALK * dt, sz = wz * WALK * dt;
+      if (!collidesPerson(personPos.x + sx, personPos.z + sz)){
+        personPos.x += sx; personPos.z += sz;
+      } else if (!collidesPerson(personPos.x + sx, personPos.z)){
+        personPos.x += sx;
+      } else if (!collidesPerson(personPos.x, personPos.z + sz)){
+        personPos.z += sz;
+      }
+      personHeading = Math.atan2(wx, wz);
+      personWalkPhase += dt * 9;
+    } else if (!interactPose){
+      personWalkPhase = 0;
+    }
+
+    const LIM = 640;
+    if (personPos.x > LIM) personPos.x = LIM; if (personPos.x < -LIM) personPos.x = -LIM;
+    if (personPos.z > LIM) personPos.z = LIM; if (personPos.z < -LIM) personPos.z = -LIM;
+
+    person.position.copy(personPos);
+    person.rotation.y = personHeading;
+
+    // pose / animation
+    if (interactPose === 'lay'){
+      personInner.rotation.x = -Math.PI/2;
+      legL.rotation.x = 0; legR.rotation.x = 0; armL.rotation.x = 0.3; armR.rotation.x = 0.3;
+    } else if (interactPose === 'sit' || interactPose === 'chair'){
+      personInner.rotation.x = 0;
+      legL.rotation.x = -Math.PI/2; legR.rotation.x = -Math.PI/2;
+      armL.rotation.x = -0.4; armR.rotation.x = -0.4;
+    } else {
+      personInner.rotation.x = 0;
+      const sw = Math.sin(personWalkPhase) * 0.5;
+      legL.rotation.x = sw; legR.rotation.x = -sw;
+      armL.rotation.x = -sw*0.7; armR.rotation.x = sw*0.7;
+    }
+
+    updateInteraction();
+  }
+
   for (let i=0;i<traffic.length;i++){
     const t = traffic[i];
     const p = t.mesh.position;
@@ -550,10 +946,25 @@ function frame(now){
     }
   }
 
-  const desired = new THREE.Vector3(pos.x - forwardVec.x * 12, 6, pos.z - forwardVec.z * 12);
-  const smooth = 1 - Math.pow(0.0015, dt);
-  camera.position.lerp(desired, smooth);
-  camera.lookAt(new THREE.Vector3(pos.x + forwardVec.x*7, 1.4, pos.z + forwardVec.z*7));
+  // Camera
+  if (playerMode === 'foot'){
+    let insideHouse = false;
+    for (let i=0;i<buildings.length;i++){
+      const b = buildings[i];
+      if (b.enterable && personPos.x > b.minX && personPos.x < b.maxX && personPos.z > b.minZ && personPos.z < b.maxZ){ insideHouse = true; break; }
+    }
+    const camDist = insideHouse ? 3.5 : 5.5;
+    const camY = insideHouse ? 9 : 4.6;
+    const lookY = insideHouse ? 0.7 : 1.4;
+    const desired = new THREE.Vector3(personPos.x - Math.sin(personHeading)*camDist, camY, personPos.z - Math.cos(personHeading)*camDist);
+    camera.position.lerp(desired, 1 - Math.pow(0.0008, dt));
+    camera.lookAt(personPos.x, lookY, personPos.z);
+  } else {
+    const desired = new THREE.Vector3(pos.x - forwardVec.x * 12, 6, pos.z - forwardVec.z * 12);
+    const smooth = 1 - Math.pow(0.0015, dt);
+    camera.position.lerp(desired, smooth);
+    camera.lookAt(new THREE.Vector3(pos.x + forwardVec.x*7, 1.4, pos.z + forwardVec.z*7));
+  }
 
   renderer.render(scene, camera);
 
@@ -569,13 +980,16 @@ startBtn.addEventListener('click', function(){
   started = true;
   prev = performance.now();
   startBtn.textContent = '▶ Resume Driving';
+  doorBtn.style.display = 'block'; doorBtn.textContent = '🚪 Exit Car';
+  playerMode = 'car';
+  if (controlMode === 'wheel'){ wheelEl.classList.add('show'); wheelHint.classList.add('show'); }
 });
 window.addEventListener('resize', function(){
   camera.aspect = window.innerWidth/window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
-window.addEventListener('keydown', function(e){ if (!started && (e.code==='Enter' || e.code==='Space')){ e.preventDefault(); startBtn.click(); } });
+window.addEventListener('keydown', function(e){ if (!started && playerMode==='car' && (e.code==='Enter' || e.code==='Space')){ e.preventDefault(); startBtn.click(); } });
 })();
 </script>
 </body>
