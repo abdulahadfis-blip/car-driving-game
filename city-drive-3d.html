@@ -882,7 +882,9 @@ function frame(now){
       const camF = new THREE.Vector3(personPos.x - camera.position.x, 0, personPos.z - camera.position.z);
       if (camF.lengthSq() < 0.01) camF.set(0, 0, 1);
       camF.normalize();
-      const camR = new THREE.Vector3(camF.z, 0, -camF.x);
+      // camera RIGHT = cross(forward, up) = (-fz, 0, fx). (The old code used
+      // (fz,0,-fx) which is the LEFT vector, so D/Right moved the person left.)
+      const camR = new THREE.Vector3(-camF.z, 0, camF.x);
       let wx = camF.x*mz + camR.x*mx;
       let wz = camF.z*mz + camR.z*mx;
       const len = Math.hypot(wx, wz);
