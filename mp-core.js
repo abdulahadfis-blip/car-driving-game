@@ -76,7 +76,6 @@
     panel.innerHTML =
       '<h3>🌐 MULTIPLAYER <button class="min">–</button></h3>' +
       '<div class="mp-body">' +
-      '<input id="mpName" maxlength="12" placeholder="Your name">' +
       '<input id="mpCode" maxlength="6" placeholder="Room code e.g. 4821">' +
       '<div class="row">' +
       '<button class="act mp-btn-create" id="mpCreate">CREATE</button>' +
@@ -89,12 +88,10 @@
       '</div>';
     document.body.appendChild(panel);
 
-    var nameEl = document.getElementById('mpName');
     var codeEl = document.getElementById('mpCode');
     var statusEl = document.getElementById('mpStatus');
     var countEl = document.getElementById('mpCount');
     var linkEl = document.getElementById('mpLink');
-    try { nameEl.value = localStorage.getItem('mpname') || 'Player'; } catch (e) {}
 
     function status(msg) { statusEl.textContent = msg; }
     function updateCount(n) {
@@ -105,7 +102,7 @@
     });
 
     /* ================= state ================= */
-    var myName = nameEl.value || 'Player';
+    var myName = 'Ahad';
     var myColor = COLORS[Math.floor(Math.random() * COLORS.length)];
     var isHost = false;
     var peer = null;
@@ -477,8 +474,6 @@
       return (codeEl.value || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
     }
     document.getElementById('mpCreate').addEventListener('click', function () {
-      myName = (nameEl.value || 'Player').slice(0, 12);
-      try { localStorage.setItem('mpname', myName); } catch (e) {}
       myJoinCode = null; // host path: no auto-reconnect
       var code = cleanCode();
       if (!code) {
@@ -489,8 +484,6 @@
         function () { status('No network for multiplayer 😢'); });
     });
     document.getElementById('mpJoin').addEventListener('click', function () {
-      myName = (nameEl.value || 'Player').slice(0, 12);
-      try { localStorage.setItem('mpname', myName); } catch (e) {}
       var code = cleanCode();
       if (!code) { status('Type the room code first!'); return; }
       reconnectTries = 0; reconGaveUp = false; lastReconnAt = 0;
